@@ -1,0 +1,100 @@
+services:
+  laravel.test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: ${DOCKER_USER}/tailadmin-laravel:beta
+
+    container_name: tailadmin-laravel
+
+    ports:
+      - "8090:8090"
+
+    environment:
+      WWWUSER: '1000'
+      LARAVEL_SAIL: 1
+
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: laravel
+      DB_USERNAME: root
+      DB_PASSWORD: password
+
+    volumes:
+      - '.:/var/www/html'
+
+    depends_on:
+      - mysql
+      - redis
+
+    networks:
+      - sail
+
+  mysql:
+    image: 'mysql:8.0'
+
+    container_name: mysql
+
+    ports:
+      - '3306:3306'
+
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: laravel
+      MYSQL_USER: sail
+      MYSQL_PASSWORD: password
+
+    volumes:
+      - 'sailmysql:/var/lib/mysql'
+
+    networks:
+      - sail
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-ppassword"]
+      retries: 3
+      timeout: 5s
+
+  redis:
+    image: 'redis:alpine'
+
+    container_name: redis
+
+    ports:
+      - '${FORWARD_REDIS_PORT:-6379}:6379'
+
+    volumes:
+      - 'sailredis:/data'
+
+    networks:
+      - sail
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      retries: 3
+      timeout: 5s
+
+  mailhog:
+    image: 'mailhog/mailhog:latest'
+
+    container_name: mailhog
+
+    ports:
+      - '${FORWARD_MAILHOG_PORT:-1025}:1025'
+      - '${FORWARD_MAILHOG_DASHBOARD_PORT:-8025}:8025'
+
+    networks:
+      - sail
+
+networks:
+  sail:
+    driver: bridge
+
+volumes:
+  sailmysql:
+    driver: local
+
+  sailredis:
+    driver: local

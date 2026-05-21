@@ -1,0 +1,36 @@
+name: Laravel CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  IMAGE_NAME: "${{ secrets.DOCKER_USER }}/tailadmin-laravel:beta"
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker Image
+        run: docker build -t $IMAGE_NAME .
+
+      - name: Docker Login
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PASS }}
+
+      - name: Push Docker Image
+        run: docker push $IMAGE_NAME
+
+      - name: Stop Old Container
+        continue-on-error: true
+        run: docker compose down --rmi all
+
+      - name: Run Container
+        run: docker compose up -d
